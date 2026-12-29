@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generator Specyfikacji Meblowej — PWA</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#111111" />
+  <style>
+    :root {
+      --ink: #111111;
+      --muted: #555555;
+      --line: #d4d4d4;
+      --soft: #f4f4f4;
+      --paper: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Calibri, Arial, sans-serif;
+      background: #ececec;
+      color: var(--ink);
+    }
+    header.appbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--paper);
+      border-bottom: 1.5px solid var(--ink);
+      padding: 10px 16px;
+      display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 16px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 7px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 3px;
+      font-size: 13px;
+    }
+    button.primary { background: var(--ink); color: var(--paper); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(340px, 500px) 1fr;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1020px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 14px;
+    }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab.active { background: var(--ink); color: var(--paper); }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; }
+    input[type="text"], select {
+      border: 1px solid #888;
+      padding: 6px 8px;
+      font-size: 13px;
+      border-radius: 3px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .block-editor {
+      border: 1px solid #999;
+      border-left: 4px solid var(--ink);
+      border-radius: 3px;
+      padding: 10px;
+      margin-bottom: 12px;
+      background: #fafafa;
+    }
+    .block-editor-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 13px; margin-bottom: 8px;
+    }
+    .checks { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
+    .checks label { font-size: 13px; display: flex; align-items: center; gap: 4px; font-weight: 400; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+
+    .footer-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    }
+
+    /* Podgląd A4 */
+    .preview-wrap { overflow: auto; display: flex; justify-content: center; }
+    .a4 {
+      width: 210mm;
+      min-height: 297mm;
+      background: var(--paper);
+      padding: 20mm 18mm 22mm 18mm;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.14);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .doc-place { text-align: right; font-size: 11px; margin-bottom: 8px; }
+    .doc-place small { display: block; color: var(--muted); font-size: 9px; }
+    .doc-annex { text-align: center; font-size: 20px; font-weight: 700; margin: 0; }
+    .doc-title { text-align: center; font-size: 15px; font-weight: 700; margin: 2px 0 14px; }
+    .doc-title span { font-weight: 400; }
+
+    /* Wstążka Wariant 3 */
+    .ribbon-wrap { display: flex; align-items: center; margin: 14px 0 8px; width: 100%; }
+    .ribbon-badge {
+      border: 1.8px solid var(--ink);
+      border-left: 7px solid var(--ink);
+      background: var(--soft);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 4px 14px 4px 10px;
+      white-space: nowrap;
+    }
+    .ribbon-line { flex: 1; border-bottom: 1.2px solid var(--ink); margin-left: 8px; }
+
+    /* Karta/tabela z niepodzielnymi punktami */
+    .card {
+      width: 100%;
+      border: 1px solid #888;
+      border-left: 4px solid var(--ink);
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .card-head {
+      background: #f6f6f6;
+      border-bottom: 1px solid #d4d4d4;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .card-head span { font-weight: 400; }
+    table.spec { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    table.spec td {
+      padding: 6px 9px;
+      border-bottom: 1px solid #e6e6e6;
+      vertical-align: top;
+      font-size: 12px;
+    }
+    table.spec tr:last-child td { border-bottom: none; }
+    td.col-lbl {
+      width: 19%;
+      font-weight: 700;
+      background: #fcfcfc;
+      border-right: 1px solid #e6e6e6;
+    }
+    td.col-val { width: 81%; }
+    .kv-item {
+      display: inline-block;
+      white-space: nowrap;
+      margin-right: 12px;
+      margin-bottom: 2px;
+    }
+    .kv-item:last-child { margin-right: 0; }
+
+    .signs {
+      display: flex; gap: 36px; margin-top: 28px; text-align: center;
+    }
+    .sign-col { flex: 1; }
+    .sign-line { border-bottom: 1px dotted var(--ink); height: 26px; margin-bottom: 4px; }
+    .sign-lbl { font-size: 11.5px; font-weight: 700; }
+
+    .doc-footer {
+      margin-top: 24px;
+      border-top: 1px solid var(--ink);
+      padding-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .doc-footer .center { text-align: center; flex: 1; }
+
+    @media print {
+      header.appbar, .panel { display: none !important; }
+      body { background: #fff; }
+      .layout { display: block; padding: 0; }
+      .a4 { box-shadow: none; width: 100%; min-height: auto; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand">Generator Specyfikacji Meblowej (PWA)</div>
+    <div class="actions">
+      <button onclick="window.print()">Drukuj / PDF</button>
+      <button class="primary" onclick="exportDocx()">Pobierz .DOCX</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel" id="editorPanel">
+      <div class="tabs">
+        <button class="tab active" data-tab="kuchnia" onclick="switchTab('kuchnia')">Kuchnia</button>
+        <button class="tab" data-tab="szafa" onclick="switchTab('szafa')">Szafa</button>
+        <button class="tab" data-tab="inny" onclick="switchTab('inny')">Inny mebel</button>
+      </div>
+
+      <div class="meta-grid">
+        <label class="field">Miejscowość, data
+          <input type="text" id="metaPlace" oninput="updateMeta('place', this.value)" />
+        </label>
+        <label class="field">Umowa nr
+          <input type="text" id="metaContract" oninput="updateMeta('contract', this.value)" />
+        </label>
+        <label class="field">Z dnia
+          <input type="text" id="metaDate" oninput="updateMeta('date', this.value)" />
+        </label>
+        <label class="field">Załącznik
+          <input type="text" id="metaAnnex" oninput="updateMeta('annex', this.value)" />
+        </label>
+      </div>
+
+      <div id="tabContent"></div>
+    </section>
+
+    <section class="preview-wrap">
+      <article class="a4" id="previewDoc"></article>
+    </section>
+  </main>
+
+  <script>
+    const ALL_CABINETS = ['Dolnych', 'Górnych', 'Wysokich'];
+    const FRONT_TYPES = ['Płyta laminowana', 'Akrylowe', 'Lakierowane', 'Fornir'];
+    const THICKNESSES = ['18mm', '19mm', '20mm', '22mm'];
+    const HDF_OPTIONS = ['Białe', 'Szare', 'Czarne', 'Inny'];
+    const DRAWER_COLORS = ['Nie dotyczy', 'Białe', 'Szare', 'Antracytowe'];
+    const EDGE_THICKNESSES = ['0,8mm', '2mm'];
+
+    const state = {
+      activeTab: 'kuchnia',
+      meta: {
+        place: '…………………………………………………………',
+        contract: '............',
+        date: '...............',
+        annex: 'Załącznik 1'
+      },
+      kuchniaEnabled: true,
+      blocks: [
+        {
+          cabinets: ['Dolnych', 'Wysokich'],
+          frontType: 'Fornir',
+          frezMode: 'custom', // 'none' | 'custom'
+          frezCustom: 'ramiak 35',
+          grain: 'Poziome',
+          frontColor: 'Dąb naturalny',
+          frontThickness: '18mm',
+          corpusColor: 'Biały alpejski',
+          edgeThickness: '0,8mm',
+          hdfOption: 'Szare',
+          hdfCustom: '',
+          drawerColor: 'Antracytowe',
+          innerDrawerColor: 'Szare',
+          drawerFrontMode: 'corpus', // 'corpus' | 'custom'
+          drawerFrontCustom: ''
+        }
+      ],
+      szafaEnabled: false,
+      innyEnabled: false
+    };
+
+    function initMetaInputs() {
+      metaPlace.value = state.meta.place;
+      metaContract.value = state.meta.contract;
+      metaDate.value = state.meta.date;
+      metaAnnex.value = state.meta.annex;
+    }
+
+    function updateMeta(k, v) {
+      state.meta[k] = v;
+      renderPreview();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      renderEditor();
+    }
+
+    function usedCabinets() {
+      const set = new Set();
+      state.blocks.forEach(b => b.cabinets.forEach(c => set.add(c)));
+      return set;
+    }
+
+    function remainingCabinets() {
+      const used = usedCabinets();
+      return ALL_CABINETS.filter(c => !used.has(c));
+    }
+
+    function addRemainingBlock() {
+      const rem = remainingCabinets();
+      if (!rem.length) return;
+      state.blocks.push({
+        cabinets: [...rem],
+        frontType: 'Lakierowane',
+        frezMode: 'none',
+        frezCustom: '',
+        grain: 'Poziome',
+        frontColor: '',
+        frontThickness: '18mm',
+        corpusColor: state.blocks[0]?.corpusColor || '',
+        edgeThickness: '0,8mm',
+        hdfOption: 'Białe',
+        hdfCustom: '',
+        drawerColor: 'Nie dotyczy',
+        innerDrawerColor: 'Nie dotyczy',
+        drawerFrontMode: 'corpus',
+        drawerFrontCustom: ''
+      });
+      renderAll();
+    }
+
+    function removeBlock(idx) {
+      if (state.blocks.length === 1) return;
+      state.blocks.splice(idx, 1);
+      renderAll();
+    }
+
+    function toggleCabinet(idx, cab) {
+      const b = state.blocks[idx];
+      const pos = b.cabinets.indexOf(cab);
+      if (pos >= 0) b.cabinets.splice(pos, 1);
+      else b.cabinets.push(cab);
+      renderAll();
+    }
+
+    function computeFrontItems(b) {
+      const showFrez = (b.frontType === 'Fornir' || b.frontType === 'Lakierowane') && b.frezMode === 'custom' && b.frezCustom.trim();
+      const showGrain = (b.frontType === 'Płyta laminowana' || b.frontType === 'Fornir') && b.grain;
+
+      const build = (thickLabel) => {
+        const items = [
+          { label: 'Rodzaj frontów:', value: b.frontType }
+        ];
+        if (showFrez) items.push({ label: 'Frez:', value: b.frezCustom.trim() });
+        if (showGrain) items.push({ label: 'Usłojenie:', value: b.grain });
+        if (b.frontColor.trim()) items.push({ label: 'Kolor:', value: b.frontColor.trim() });
+        items.push({ label: thickLabel, value: b.frontThickness });
+        return items;
+      };
+
+      const full = build('Grubość:');
+      const approxLen = full.reduce((acc, it) => acc + it.label.length + it.value.length + 2, 0);
+      return approxLen > 78 ? build('Gr.:') : full;
+    }
+
+    function computeCorpusItems(b) {
+      const c = b.corpusColor.trim();
+      const build = (edgeLabel) => {
+        const items = [{ label: 'Korpusy:', value: 'płyta laminowana' }];
+        if (c) {
+          items.push({ label: 'Kolor:', value: c });
+          items.push({ label: 'Okleina:', value: c });
+        }
+        items.push({ label: edgeLabel, value: b.edgeThickness });
+        return items;
+      };
+      const full = build('Grubość okleiny:');
+      const approxLen = full.reduce((acc, it) => acc + it.label.length + it.value.length + 2, 0);
+      if (approxLen > 92) return build('Gr.:');
+      if (approxLen > 76) return build('Gr. okleiny:');
+      return full;
+    }
+
+    function computeDrawerItems(b) {
+      if (b.drawerColor === 'Nie dotyczy') return null;
+      const hdfVal = b.hdfOption === 'Inny' ? (b.hdfCustom.trim() || 'Inny') : b.hdfOption;
+      const items = [
+        { label: 'HDF:', value: hdfVal },
+        { label: 'Kolor szuflad:', value: b.drawerColor },
+        { label: 'Szuflady wewn.:', value: b.innerDrawerColor }
+      ];
+      if (b.innerDrawerColor !== 'Nie dotyczy') {
+        const df = b.drawerFrontMode === 'corpus' ? (b.corpusColor.trim() || 'jak korpus') : (b.drawerFrontCustom.trim() || '');
+        if (df) items.push({ label: 'Kolor frontów:', value: df });
+      }
+      return items;
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function renderEditor() {
+      const el = document.getElementById('tabContent');
+      if (state.activeTab !== 'kuchnia') {
+        const key = state.activeTab === 'szafa' ? 'szafaEnabled' : 'innyEnabled';
+        const title = state.activeTab === 'szafa' ? 'Szafa' : 'Garderoba / Inny mebel';
+        el.innerHTML = `
+          <div class="block-editor">
+            <div class="block-editor-head"><span>Sekcja: ${title}</span></div>
+            <label><input type="checkbox" ${state[key] ? 'checked' : ''} onchange="state['${key}']=this.checked;renderPreview();" /> Uwzględnij sekcję w specyfikacji</label>
+          </div>`;
+        return;
+      }
+
+      const used = usedCabinets();
+      const rem = remainingCabinets();
+
+      let html = state.blocks.map((b, i) => {
+        const showFrezField = b.frontType === 'Fornir' || b.frontType === 'Lakierowane';
+        const showGrainField = b.frontType === 'Płyta laminowana' || b.frontType === 'Fornir';
+        const showDrawerFront = b.drawerColor !== 'Nie dotyczy' && b.innerDrawerColor !== 'Nie dotyczy';
+
+        return `
+          <div class="block-editor">
+            <div class="block-editor-head">
+              <span>Blok ${i + 1}: Fronty / korpusy dla szafek</span>
+              ${state.blocks.length > 1 ? `<button onclick="removeBlock(${i})">Usuń</button>` : ''}
+            </div>
+            <div class="checks">
+              ${ALL_CABINETS.map(c => {
+                const checked = b.cabinets.includes(c);
+                const disabled = !checked && used.has(c);
+                return `<label><input type="checkbox" ${checked?'checked':''} ${disabled?'disabled':''} onchange="toggleCabinet(${i},'${c}')" /> ${c}</label>`;
+              }).join('')}
+            </div>
+
+            <div class="row-2">
+              <label class="field">Rodzaj frontów
+                <select onchange="state.blocks[${i}].frontType=this.value;renderAll();">
+                  ${FRONT_TYPES.map(t => `<option ${b.frontType===t?'selected':''}>${t}</option>`).join('')}
+                </select>
+              </label>
+              <label class="field">Grubość frontu
+                <select onchange="state.blocks[${i}].frontThickness=this.value;renderPreview();">
+                  ${THICKNESSES.map(t => `<option ${b.frontThickness===t?'selected':''}>${t}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+
+            ${showFrezField ? `
+              <div class="row-2">
+                <label class="field">Frez
+                  <select onchange="state.blocks[${i}].frezMode=this.value;renderAll();">
+                    <option value="none" ${b.frezMode==='none'?'selected':''}>nie dotyczy</option>
+                    <option value="custom" ${b.frezMode==='custom'?'selected':''}>wpisz nazwę frezu</option>
+                  </select>
+                </label>
+                ${b.frezMode==='custom' ? `
+                  <label class="field">Nazwa frezu
+                    <input type="text" value="${esc(b.frezCustom)}" oninput="state.blocks[${i}].frezCustom=this.value;renderPreview();" />
+                  </label>` : '<div></div>'}
+              </div>` : ''}
+
+            <div class="row-2">
+              ${showGrainField ? `
+                <label class="field">Usłojenie
+                  <select onchange="state.blocks[${i}].grain=this.value;renderPreview();">
+                    <option ${b.grain==='Poziome'?'selected':''}>Poziome</option>
+                    <option ${b.grain==='Pionowe'?'selected':''}>Pionowe</option>
+                  </select>
+                </label>` : '<div></div>'}
+              <label class="field">Kolor frontów
+                <input type="text" value="${esc(b.frontColor)}" oninput="state.blocks[${i}].frontColor=this.value;renderPreview();" />
+              </label>
+            </div>
+
+            <div class="row-2">
+              <label class="field">Korpusy — Kolor (kopiuje do Okleiny)
+                <input type="text" value="${esc(b.corpusColor)}" oninput="state.blocks[${i}].corpusColor=this.value;renderPreview();" />
+              </label>
+              <label class="field">Grubość okleiny
+                <select onchange="state.blocks[${i}].edgeThickness=this.value;renderPreview();">
+                  ${EDGE_THICKNESSES.map(t => `<option ${b.edgeThickness===t?'selected':''}>${t}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+
+            <div class="row-3">
+              <label class="field">HDF
+                <select onchange="state.blocks[${i}].hdfOption=this.value;renderAll();">
+                  ${HDF_OPTIONS.map(o => `<option ${b.hdfOption===o?'selected':''}>${o}</option>`).join('')}
+                </select>
+              </label>
+              <label class="field">Kolor szuflad
+                <select onchange="state.blocks[${i}].drawerColor=this.value;renderAll();">
+                  ${DRAWER_COLORS.map(o => `<option ${b.drawerColor===o?'selected':''}>${o}</option>`).join('')}
+                </select>
+              </label>
+              <label class="field">Szuflady wewn.
+                <select onchange="state.blocks[${i}].innerDrawerColor=this.value;renderAll();">
+                  ${DRAWER_COLORS.map(o => `<option ${b.innerDrawerColor===o?'selected':''}>${o}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+
+            ${b.hdfOption==='Inny' ? `
+              <label class="field" style="margin-bottom:8px;">Własny kolor HDF
+                <input type="text" value="${esc(b.hdfCustom)}" oninput="state.blocks[${i}].hdfCustom=this.value;renderPreview();" />
+              </label>` : ''}
+
+            ${showDrawerFront ? `
+              <div class="row-2">
+                <label class="field">Kolor frontów (szuflady)
+                  <select onchange="state.blocks[${i}].drawerFrontMode=this.value;renderAll();">
+                    <option value="corpus" ${b.drawerFrontMode==='corpus'?'selected':''}>jak korpus</option>
+                    <option value="custom" ${b.drawerFrontMode==='custom'?'selected':''}>własny kolor</option>
+                  </select>
+                </label>
+                ${b.drawerFrontMode==='custom' ? `
+                  <label class="field">Własny kolor frontów
+                    <input type="text" value="${esc(b.drawerFrontCustom)}" oninput="state.blocks[${i}].drawerFrontCustom=this.value;renderPreview();" />
+                  </label>` : '<div></div>'}
+              </div>` : ''}
+          </div>`;
+      }).join('');
+
+      html += `
+        <div class="footer-bar">
+          <button ${rem.length ? '' : 'disabled'} onclick="addRemainingBlock()">
+            + Dodaj dla pozostałych (${rem.length ? rem.join(', ') : 'brak'})
+          </button>
+        </div>`;
+
+      el.innerHTML = html;
+    }
+
+    function renderItems(items) {
+      return items.map(it => `<span class="kv-item"><strong>${esc(it.label)}</strong> ${esc(it.value)}</span>`).join('');
+    }
+
+    function renderPreview() {
+      const m = state.meta;
+      const cardsHtml = state.blocks.map(b => {
+        const frontItems = computeFrontItems(b);
+        const corpusItems = computeCorpusItems(b);
+        const drawerItems = computeDrawerItems(b);
+        const cabText = b.cabinets.length ? b.cabinets.join(', ') : '—';
+        return `
+          <div class="card">
+            <div class="card-head">Fronty / korpusy dla szafek: <span>${esc(cabText)}</span></div>
+            <table class="spec">
+              <tr><td class="col-lbl">Fronty</td><td class="col-val">${renderItems(frontItems)}</td></tr>
+              <tr><td class="col-lbl">Korpusy</td><td class="col-val">${renderItems(corpusItems)}</td></tr>
+              ${drawerItems ? `<tr><td class="col-lbl">Szuflady i HDF</td><td class="col-val">${renderItems(drawerItems)}</td></tr>` : ''}
+            </table>
+          </div>`;
+      }).join('');
+
+      document.getElementById('previewDoc').innerHTML = `
+        <div>
+          <div class="doc-place">${esc(m.place)}<small>Miejscowość, dnia</small></div>
+          <div class="doc-annex">${esc(m.annex)}</div>
+          <div class="doc-title">Specyfikacja do umowy <span>${esc(m.contract)} z dnia ${esc(m.date)}</span></div>
+
+          ${state.kuchniaEnabled ? `
+            <div class="ribbon-wrap"><div class="ribbon-badge">Kuchnia</div><div class="ribbon-line"></div></div>
+            ${cardsHtml}
+          ` : ''}
+
+          ${state.szafaEnabled ? `
+            <div class="ribbon-wrap"><div class="ribbon-badge">Szafa</div><div class="ribbon-line"></div></div>
+          ` : ''}
+
+          ${state.innyEnabled ? `
+            <div class="ribbon-wrap"><div class="ribbon-badge">Garderoba</div><div class="ribbon-line"></div></div>
+          ` : ''}
+
+          <div class="signs">
+            <div class="sign-col"><div class="sign-line"></div><div class="sign-lbl">podpis ZAMAWIAJĄCEGO</div></div>
+            <div class="sign-col"><div class="sign-line"></div><div class="sign-lbl">podpis WYKONAWCY</div></div>
+          </div>
+        </div>
+
+        <div class="doc-footer">
+          <div>PWA</div>
+          <div class="center">${esc(m.annex)} — Specyfikacja do umowy<br/>Strona 1 z 1</div>
+          <div>A4</div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderEditor();
+      renderPreview();
+    }
+
+    // Lekki eksport zgodny z Wordem (.doc / HTML-DOCX fallback bez zależności sieciowych)
+    function exportDocx() {
+      const docHtml = document.getElementById('previewDoc').outerHTML;
+      const blob = new Blob([
+        `<!DOCTYPE html><html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;}table{width:100%;border-collapse:collapse;}td{border:1px solid #ccc;padding:5px;}.ribbon-badge{border:1.5pt solid #111;background:#f2f2f2;padding:4px 10px;font-weight:700;}</style></head><body>${docHtml}</body></html>`
+      ], { type: 'application/msword' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Specyfikacja_Kuchnia.doc';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+
+    initMetaInputs();
+    renderAll();
+  </script>
+</body>
+</html>
